@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f5f5f7">
+  <title>AI Space Manager · 本地 AI 空间扫描与清理</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/theme-apple.css">
+  <link rel="stylesheet" href="/portable.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="rail">
+      <div class="brand">
+        <img class="brand-mark logo-mark" src="/logo.png" alt="">
+        <div class="brand-text">
+          <div class="brand-name">AI Space Manager</div>
+          <div class="brand-sub" id="brandSub">本地 AI 空间扫描与清理</div>
+        </div>
+      </div>
+
+      <div class="rail-label" id="railLabel">空间分类</div>
+      <nav class="ai-nav" id="railNav" aria-label="空间分类筛选"></nav>
+
+      <div class="rail-foot">
+        <button type="button" class="trash-entry" id="trashEntry">
+          <span class="trash-entry-label">回收站</span>
+          <span class="trash-count" id="trashCount">0</span>
+        </button>
+        <button type="button" class="trash-entry" id="sessionDirsBtn">
+          <span class="trash-entry-label">会话目录</span>
+          <span class="trash-count" id="sessionDirsCount">0</span>
+        </button>
+        <button type="button" class="trash-entry" id="rootsBtn">
+          <span class="trash-entry-label">扫描目录</span>
+          <span class="trash-count" id="rootsCount">0</span>
+        </button>
+        <div class="readonly-box">
+          <div class="readonly-title"><span class="shield-icon" aria-hidden="true">✓</span>本地清理</div>
+          <p class="readonly-text">扫描只读；删除需手动确认，默认移入回收站，永久删除不可恢复。</p>
+          <div class="rail-root" id="railRoot">本地运行</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="crumb">
+          <span class="crumb-root">AI Space Manager</span>
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <span id="crumbCurrent">全部项目</span>
+        </div>
+        <div class="top-actions">
+          <label class="search" for="searchInput">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" autocomplete="off" spellcheck="false" placeholder="搜索项目、路径、AI 标记…">
+          </label>
+          <div class="seg" id="viewSwitch" role="tablist" aria-label="视图切换">
+            <button type="button" data-view="projects" role="tab" class="is-active">项目</button>
+            <button type="button" data-view="sessions" role="tab">会话</button>
+          </div>
+          <button type="button" class="btn refresh-btn" id="scanBtn">
+            <span class="refresh-icon" aria-hidden="true">↻</span><span id="scanBtnLabel">扫描</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="scan-banner" id="scanBanner" hidden></div>
+        <section class="hero" id="hero" aria-live="polite"></section>
+        <section class="zone-strip" id="zoneStrip" aria-label="扫描目录总览"></section>
+
+        <section class="toolbar" id="toolbar">
+          <div class="toolbar-group">
+            <span class="toolbar-label">筛选</span>
+            <div class="chips" id="statusChips"></div>
+          </div>
+          <div class="toolbar-group">
+            <label class="toolbar-label" for="daySelect">闲置阈值</label>
+            <select id="daySelect" class="select">
+              <option value="30">30 天</option>
+              <option value="60">60 天</option>
+              <option value="90">90 天</option>
+              <option value="180">180 天</option>
+            </select>
+          </div>
+          <div class="toolbar-group">
+            <label class="toolbar-label" for="sortSelect">排序</label>
+            <select id="sortSelect" class="select">
+              <option value="recent">最近活动</option>
+              <option value="name">名称</option>
+              <option value="size">占用空间</option>
+            </select>
+          </div>
+          <div class="toolbar-group export-group">
+            <button type="button" class="btn" id="exportJsonBtn" title="导出当前索引为 JSON">导出 JSON</button>
+            <button type="button" class="btn" id="exportMdBtn" title="导出评审用 Markdown 摘要">导出 Markdown</button>
+          </div>
+          <div class="result-count" id="resultCount"></div>
+        </section>
+
+        <div class="notice info" id="notice" hidden></div>
+
+        <section class="panel table-panel" aria-label="列表">
+          <div class="table-head project-grid" id="tableHead"></div>
+          <div class="rows" id="rows"></div>
+          <div class="empty" id="emptyState" hidden></div>
+        </section>
+
+        <footer class="page-foot" id="pageFoot"></footer>
+      </main>
+    </div>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+    <header class="drawer-head">
+      <div class="drawer-heading">
+        <div class="drawer-kicker" id="drawerKicker">项目详情</div>
+        <h2 class="drawer-title" id="drawerTitle">详情</h2>
+      </div>
+      <button type="button" class="icon-btn" id="drawerClose" aria-label="关闭详情">✕</button>
+    </header>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <div class="setup-overlay" id="rootsOverlay" hidden>
+    <div class="setup-card" role="dialog" aria-modal="true" aria-labelledby="rootsTitle">
+      <div class="setup-head">
+        <div>
+          <div class="setup-kicker">LOCAL SPACE SCAN</div>
+          <h2 id="rootsTitle">选择扫描目录</h2>
+          <p class="setup-sub">只读取这些目录下的项目结构，不修改、不上传任何文件。程序不会自动扫描，请确认目录后点击「开始扫描」。</p>
+        </div>
+        <button type="button" class="icon-btn" id="rootsClose" aria-label="关闭目录设置">✕</button>
+      </div>
+      <div class="setup-body" id="rootsForm"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden></div>
+  <div class="modal" id="actionModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <header class="modal-head">
+      <div class="modal-heading">
+        <div class="modal-kicker" id="modalKicker">清理项目</div>
+        <h2 class="modal-title" id="modalTitle">删除项目</h2>
+      </div>
+      <button type="button" class="icon-btn" id="modalClose" aria-label="关闭确认框">✕</button>
+    </header>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="project-tooltip" id="projectTooltip" role="tooltip" hidden></div>
+
+  <button type="button" class="fab-refresh" id="fabRefresh" aria-label="刷新扫描" title="重新扫描当前目录">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M20 11a8.1 8.1 0 0 0-14.7-3.7L4 8.5"></path>
+      <path d="M4 4v5h5"></path>
+      <path d="M4 13a8.1 8.1 0 0 0 14.7 3.7L20 15.5"></path>
+      <path d="M20 20v-5h-5"></path>
+    </svg>
+  </button>
+
+  <div class="boot-overlay" id="bootOverlay">
+    <div class="boot-card">
+      <div class="spinner" id="bootSpinner"></div>
+      <h2 id="bootTitle">正在启动本地扫描器…</h2>
+      <p id="bootDesc">读取本地配置与缓存</p>
+      <div class="boot-error" id="bootError" hidden>
+        <p id="bootErrorMessage"></p>
+        <button type="button" class="btn primary" id="bootRetry">重试</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

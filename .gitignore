@@ -1,0 +1,34 @@
+# Build outputs
+/dist/
+*.exe
+*.exe.previous
+*.dll
+*.syso.tmp
+
+# Runtime data
+/data/
+config.json
+cache.json
+locks.json
+trash.json
+descriptions.json
+ai-space-manager.log
+webview2/
+trash/
+
+# Certificates / secrets
+*.pfx
+*.p12
+*.key
+*.pem
+*.cer
+*.crt
+
+# Temporary / test artifacts
+*.tmp
+*.log
+*.zip
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
